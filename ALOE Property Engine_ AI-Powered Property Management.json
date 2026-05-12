@@ -1,0 +1,803 @@
+{
+  "name": "ALOE Property Engine: AI-Powered Property Management",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyX",
+              "value": 5,
+              "unit": "minutes"
+            }
+          ]
+        },
+        "filters": {
+          "readStatus": "unread"
+        }
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -1056,
+        112
+      ],
+      "id": "eb5768b4-076a-473b-b02f-17c0bc85efcd",
+      "name": "Trigger: Receive Tenant Inquiries",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "L2rlToo4sV6GH20v",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1BGvvbm2h2yvSGVxC91fjjJ4O5zq7nilPqKP5KA1bdKg",
+          "mode": "list",
+          "cachedResultName": "ALOE Property Master",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1BGvvbm2h2yvSGVxC91fjjJ4O5zq7nilPqKP5KA1bdKg/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 118855438,
+          "mode": "list",
+          "cachedResultName": "Tenants",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1BGvvbm2h2yvSGVxC91fjjJ4O5zq7nilPqKP5KA1bdKg/edit#gid=118855438"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Email",
+              "lookupValue": "={{ $json.From.match(/<([^>]+)>/)?.[1] || $json.From}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -832,
+        112
+      ],
+      "id": "89b91247-89c7-4a63-bc50-79a60e37f70e",
+      "name": "Lookup: Tenant Identity",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "rDfgUNuBhZljOeJW",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "27ec508e-d6a4-42ae-a232-b67763f6cef4",
+              "name": "message_id",
+              "value": "={{ $('Trigger: Receive Tenant Inquiries').item.json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "08a989de-1f82-4ea9-9f93-06b7262bedce",
+              "name": "tenant_name",
+              "value": "={{ $json.Name }}",
+              "type": "string"
+            },
+            {
+              "id": "54c434b0-169a-4eef-bafc-a1a1c050d0dd",
+              "name": "tenant_contact",
+              "value": "={{ $json.Email }}",
+              "type": "string"
+            },
+            {
+              "id": "7597be2a-69de-4ffa-96e2-f6a1719043eb",
+              "name": "property_id",
+              "value": "={{ $json.Property_ID }}",
+              "type": "string"
+            },
+            {
+              "id": "c0860b51-f4c0-4e7e-ade4-4b76a888a7fb",
+              "name": "message",
+              "value": "={{ $('Trigger: Receive Tenant Inquiries').item.json.snippet }}",
+              "type": "string"
+            },
+            {
+              "id": "f8496bae-d664-43c8-a9ec-4b581f8d4b48",
+              "name": "timestamp",
+              "value": "={{ $('Trigger: Receive Tenant Inquiries').item.json.internalDate }}",
+              "type": "string"
+            },
+            {
+              "id": "2f1dbede-2f05-4a34-a170-4c483b05414e",
+              "name": "channel",
+              "value": "Email",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -608,
+        112
+      ],
+      "id": "aac721d1-d416-4e09-88ca-ef7b72aa838d",
+      "name": "Normalize: Inquiry Data"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.message }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "message": "=\"You are an AI Property Operations Assistant. Analyze the following tenant message and return ONLY a JSON object.\n\nCategories:\n\nMaintenance: Issues like leaks, electrical, or structural repairs.\n\ncomplaint: Noise, neighbors, or garbage issues.\n\nbilling: Rent, utility bills, or payment proof.\n\ngeneral: Questions about move-in dates, Wi-Fi passwords, or general info.\n\nAction Rules (CRITICAL):\n\nIf category is maintenance -> action MUST be create_ticket.\n\nIf category is billing or general -> action MUST be auto_reply.\n\nIf category is complaint or urgency is high -> action MUST be escalate.\n\nUrgency Levels:\n\nhigh: Immediate danger to person or property.\n\nmedium: Functional issues needing attention soon.\n\nlow: Non-essential requests.\""
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        -384,
+        112
+      ],
+      "id": "4d1a3251-15df-4349-a1c9-340f78a17b4e",
+      "name": "AI: Analyze Intent & Urgency"
+    },
+    {
+      "parameters": {
+        "options": {
+          "maxTokens": 20000
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        -368,
+        336
+      ],
+      "id": "a70ce978-4abc-4de0-9898-24639e6030f7",
+      "name": "LLM Core Processor",
+      "credentials": {
+        "openRouterApi": {
+          "id": "upb8DnpikynZESNJ",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n\"type\": \"maintenance | complaint | billing | general\",\n\"urgency\": \"high | medium | low\",\n\"summary\": \"Short 1-sentence summary of the issue\",\n\"action\": \"auto_reply | escalate | create_ticket\"\n}\n"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        -240,
+        336
+      ],
+      "id": "0f07b5de-de16-4579-b549-9ad88b260e79",
+      "name": "Parser: Structured AI Output"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.output.action }}",
+                    "rightValue": "create_ticket",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "1e2d9488-4b35-4821-a427-19639d362f93"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "c01878a6-45e9-4e8b-be70-0f9d48d1ff5d",
+                    "leftValue": "={{ $json.output.action }}",
+                    "rightValue": "auto_reply",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "3e71d26e-40e3-4814-8872-be5c3111e20e",
+                    "leftValue": "={{ $json.output.action }}",
+                    "rightValue": "escalate",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        -32,
+        96
+      ],
+      "id": "31d7f31d-a2f2-40aa-95fa-831401f45979",
+      "name": "Logic: Route by Action Type"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1BGvvbm2h2yvSGVxC91fjjJ4O5zq7nilPqKP5KA1bdKg",
+          "mode": "list",
+          "cachedResultName": "ALOE Property Master",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1BGvvbm2h2yvSGVxC91fjjJ4O5zq7nilPqKP5KA1bdKg/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 2062055409,
+          "mode": "list",
+          "cachedResultName": "Tickets",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1BGvvbm2h2yvSGVxC91fjjJ4O5zq7nilPqKP5KA1bdKg/edit#gid=2062055409"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Property_ID",
+              "lookupValue": "={{ $('Normalize: Inquiry Data').item.json.property_id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        192,
+        16
+      ],
+      "id": "d54fe82f-0821-49be-aa8e-339554501b2a",
+      "name": "Lookup: Existing Tickets",
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "rDfgUNuBhZljOeJW",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1BGvvbm2h2yvSGVxC91fjjJ4O5zq7nilPqKP5KA1bdKg",
+          "mode": "list",
+          "cachedResultName": "ALOE Property Master",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1BGvvbm2h2yvSGVxC91fjjJ4O5zq7nilPqKP5KA1bdKg/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 2062055409,
+          "mode": "list",
+          "cachedResultName": "Tickets",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1BGvvbm2h2yvSGVxC91fjjJ4O5zq7nilPqKP5KA1bdKg/edit#gid=2062055409"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Ticket_ID": "={{ 'TIK_' + $now.format('X') }}",
+            "Property_ID": "={{ $('Normalize: Inquiry Data').first().json.property_id }}",
+            "Status": "NEW",
+            "Tenant_ID": "={{ $('Lookup: Tenant Identity').first().json.Tenant_ID }}",
+            "Issue_Type": "={{ $('Logic: Route by Action Type').first().json.output.type }}",
+            "Urgency": "={{ $('AI: Analyze Intent & Urgency').first().json.output.urgency }}",
+            "Summary": "={{ $('AI: Analyze Intent & Urgency').first().json.output.summary }}",
+            "Created_At": "={{ $now.setZone('Africa/Nairobi').format('dd/MM/yyyy HH:mm') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Ticket_ID",
+              "displayName": "Ticket_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Property_ID",
+              "displayName": "Property_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Tenant_ID",
+              "displayName": "Tenant_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Issue_Type",
+              "displayName": "Issue_Type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Urgency",
+              "displayName": "Urgency",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Summary",
+              "displayName": "Summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Created_At",
+              "displayName": "Created_At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        640,
+        16
+      ],
+      "id": "9922dfab-ede2-4eb6-b67e-db53e45b7ae6",
+      "name": "Write: Register New Ticket",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "rDfgUNuBhZljOeJW",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "dREt0K6suIBhwfyy",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/dREt0K6suIBhwfyy",
+          "cachedResultName": "ALOE - Vendor Coordinator"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Ticket_ID": "={{ $json.Ticket_ID }}",
+            "Property_ID": "={{ $json.Property_ID }}",
+            "Status": "={{ $json.Status }}",
+            "Tenant_ID": "={{ $json.Tenant_ID }}",
+            "Urgency": "={{ $json.Urgency }}",
+            "Summary": "={{ $('AI: Analyze Intent & Urgency').item.json.output.summary }}",
+            "Created_At": "={{ $json.Created_At }}",
+            "Tenant_Name": "={{ $('Lookup: Tenant Identity').item.json.Name }}",
+            "Issue_Type": "={{ $('Logic: Route by Action Type').item.json.output.type }}"
+          },
+          "matchingColumns": [
+            "name"
+          ],
+          "schema": [
+            {
+              "id": "Ticket_ID",
+              "displayName": "Ticket_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "Property_ID",
+              "displayName": "Property_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "Tenant_ID",
+              "displayName": "Tenant_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "Urgency",
+              "displayName": "Urgency",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "Summary",
+              "displayName": "Summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "Created_At",
+              "displayName": "Created_At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "Issue_Type",
+              "displayName": "Issue_Type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "Tenant_Name",
+              "displayName": "Tenant_Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        864,
+        16
+      ],
+      "id": "ffae5aee-0354-494a-bf82-f2389251bc20",
+      "name": "Sub: Execute Vendor Coordination"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "8df334cb-23dd-4f4e-84cd-2181f2961922",
+              "leftValue": "={{ $json }}",
+              "rightValue": "",
+              "operator": {
+                "type": "object",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        416,
+        16
+      ],
+      "id": "16a14baa-a817-4fe4-ae62-0eb60d3f6609",
+      "name": "Gate: Check for Duplicate"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "e0nae1nudiTFNSDW",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/e0nae1nudiTFNSDW",
+          "cachedResultName": "ALOE - Knowledge Base Responder"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "output": "={{ $json.output }}",
+            "Property_ID": "={{ $('Normalize: Inquiry Data').item.json.property_id }}",
+            "tenant_contact": "={{ $('Normalize: Inquiry Data').item.json.tenant_contact }}"
+          },
+          "matchingColumns": [
+            "output"
+          ],
+          "schema": [
+            {
+              "id": "output",
+              "displayName": "output",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            },
+            {
+              "id": "Property_ID",
+              "displayName": "Property_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "tenant_contact",
+              "displayName": "tenant_contact",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        192,
+        208
+      ],
+      "id": "de20a9cc-4692-4d5c-9ddb-7ade59289d6c",
+      "name": "Sub: Execute Information Retrieval"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Trigger: Receive Tenant Inquiries": {
+      "main": [
+        [
+          {
+            "node": "Lookup: Tenant Identity",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lookup: Tenant Identity": {
+      "main": [
+        [
+          {
+            "node": "Normalize: Inquiry Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize: Inquiry Data": {
+      "main": [
+        [
+          {
+            "node": "AI: Analyze Intent & Urgency",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI: Analyze Intent & Urgency": {
+      "main": [
+        [
+          {
+            "node": "Logic: Route by Action Type",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LLM Core Processor": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI: Analyze Intent & Urgency",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parser: Structured AI Output": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI: Analyze Intent & Urgency",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Logic: Route by Action Type": {
+      "main": [
+        [
+          {
+            "node": "Lookup: Existing Tickets",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Sub: Execute Information Retrieval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lookup: Existing Tickets": {
+      "main": [
+        [
+          {
+            "node": "Gate: Check for Duplicate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write: Register New Ticket": {
+      "main": [
+        [
+          {
+            "node": "Sub: Execute Vendor Coordination",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gate: Check for Duplicate": {
+      "main": [
+        [
+          {
+            "node": "Write: Register New Ticket",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "0e992428-9e31-443b-a7cd-af2e0130a3f8",
+  "meta": {
+    "instanceId": "174b822e170774ba14d083a38e293489762207248eee27aeaba21b5ec14d7fa1"
+  },
+  "id": "seHxjE7qUNGmhSDH",
+  "tags": []
+}

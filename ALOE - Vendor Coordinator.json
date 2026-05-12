@@ -1,0 +1,261 @@
+{
+  "name": "ALOE - Vendor Coordinator",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "Ticket_ID"
+            },
+            {
+              "name": "Property_ID"
+            },
+            {
+              "name": "Status"
+            },
+            {
+              "name": "Tenant_ID"
+            },
+            {
+              "name": "Urgency"
+            },
+            {
+              "name": "Summary"
+            },
+            {
+              "name": "Created_At"
+            },
+            {
+              "name": "Issue_Type"
+            },
+            {
+              "name": "Tenant_Name"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -752,
+        160
+      ],
+      "id": "67fb7b23-17bb-423e-971e-b36f78ce258f",
+      "name": "Sub: Receive Dispatch Request"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1BGvvbm2h2yvSGVxC91fjjJ4O5zq7nilPqKP5KA1bdKg",
+          "mode": "list",
+          "cachedResultName": "ALOE Property Master",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1BGvvbm2h2yvSGVxC91fjjJ4O5zq7nilPqKP5KA1bdKg/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Properties",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1BGvvbm2h2yvSGVxC91fjjJ4O5zq7nilPqKP5KA1bdKg/edit#gid=0"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Property_ID",
+              "lookupValue": "={{ $json.Property_ID }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -528,
+        160
+      ],
+      "id": "aa9262f0-98fc-49fd-9195-275efb2a23d6",
+      "name": "Lookup: Property-Vendor Mapping",
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "rDfgUNuBhZljOeJW",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "7e418f68-6ff8-47fa-831c-63b9b2a51624",
+              "leftValue": "={{ $json.Default_Vendor_Contact }}",
+              "rightValue": "",
+              "operator": {
+                "type": "number",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -304,
+        160
+      ],
+      "id": "b5292576-7cdd-4d11-9e02-d486022a008b",
+      "name": "Gate: Validate Vendor Contact"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Lookup: Property-Vendor Mapping').item.json.Default_Vendor_Contact }}",
+        "subject": "=[URGENT] Work Order: {{ $('Sub: Receive Dispatch Request').item.json.Issue_Type }} - {{ $('Sub: Receive Dispatch Request').item.json.Property_ID }}",
+        "emailType": "text",
+        "message": "=\"Hello,\n\nA new maintenance request has been logged for {{ $('Sub: Receive Dispatch Request').item.json.Property_ID }}.\n\nJob Details:\n\nTicket ID: {{ $('Sub: Receive Dispatch Request').item.json.Ticket_ID }}\n\nIssue: {{ $('Sub: Receive Dispatch Request').item.json.Summary }}\n\nUrgency: {{ $('Sub: Receive Dispatch Request').item.json.Urgency }}\n\nTenant Name: {{ $('Sub: Receive Dispatch Request').item.json.Tenant_Name }}\n\nPlease reply to this email once you have scheduled a visit with the tenant.\n\nRegards,\nALOE Management System\"",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        240,
+        -48
+      ],
+      "id": "42d796f1-26c7-44c5-80e1-37ece326ddfb",
+      "name": "Action: Dispatch Email Work Order",
+      "webhookId": "108fd9aa-6d63-4ccb-a4d1-54f51cd7f876",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "L2rlToo4sV6GH20v",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "0773e9cd-b041-40e1-8e6c-5d830d9f1951",
+              "leftValue": "={{ $json.Default_Vendor_Contact.toString().isEmail() }}",
+              "rightValue": "@",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -48,
+        96
+      ],
+      "id": "397b4127-5db0-4464-8479-85891ae96e1d",
+      "name": "Gate: Identify Contact Channel"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        256,
+        256
+      ],
+      "id": "7af31b46-a397-4706-8907-49a334dc423a",
+      "name": "Action: Dispatch Mobile Work Order",
+      "disabled": true
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Sub: Receive Dispatch Request": {
+      "main": [
+        [
+          {
+            "node": "Lookup: Property-Vendor Mapping",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lookup: Property-Vendor Mapping": {
+      "main": [
+        [
+          {
+            "node": "Gate: Validate Vendor Contact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gate: Validate Vendor Contact": {
+      "main": [
+        [
+          {
+            "node": "Gate: Identify Contact Channel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gate: Identify Contact Channel": {
+      "main": [
+        [
+          {
+            "node": "Action: Dispatch Email Work Order",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Action: Dispatch Mobile Work Order",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "0eaebb98-1958-4183-80fc-297d78411eda",
+  "meta": {
+    "instanceId": "174b822e170774ba14d083a38e293489762207248eee27aeaba21b5ec14d7fa1"
+  },
+  "id": "6HPvCWCiv1YHJGGq",
+  "tags": []
+}

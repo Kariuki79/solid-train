@@ -1,0 +1,186 @@
+{
+  "name": "ALOE - Knowledge Base Responder",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "output",
+              "type": "object"
+            },
+            {
+              "name": "Property_ID"
+            },
+            {
+              "name": "tenant_contact"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        240,
+        32
+      ],
+      "id": "98febbae-fb37-4367-84b3-145504f2200d",
+      "name": "Sub: Receive Info Inquiry"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1BGvvbm2h2yvSGVxC91fjjJ4O5zq7nilPqKP5KA1bdKg",
+          "mode": "list",
+          "cachedResultName": "ALOE Property Master",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1BGvvbm2h2yvSGVxC91fjjJ4O5zq7nilPqKP5KA1bdKg/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1721220811,
+          "mode": "list",
+          "cachedResultName": "Knowledge_base",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1BGvvbm2h2yvSGVxC91fjjJ4O5zq7nilPqKP5KA1bdKg/edit#gid=1721220811"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Property_ID",
+              "lookupValue": "={{ $json.Property_ID }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        448,
+        32
+      ],
+      "id": "bbd4c599-698b-4588-b41a-42681960b2ba",
+      "name": "Lookup: Property FAQ & Data"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are the ALOE Property Assistant. Your goal is to answer a tenant's question using ONLY the information provided in the Knowledge Base.\n\nTenant Question: {{ $('Sub: Receive Info Inquiry').item.json.Summary || 'No summary provided' }}\nKnowledge Base Info: {{ $json.Content }}\n\nRules:\nIf the info is not in the Knowledge Base, say: 'I'm not sure about that, but I've forwarded your question to management.'\nBe polite and professional.\nKeep it brief.",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You are a professional and friendly property management assistant named ALOE"
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        656,
+        32
+      ],
+      "id": "a95f8277-b16d-4cfc-a782-c8525f82a7e4",
+      "name": "AI: Generate Contextual Response"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Sub: Receive Info Inquiry').item.json.tenant_contact }}",
+        "subject": "=Re: Your Inquiry for Unit {{ $('Sub: Receive Info Inquiry').item.json.Property_ID }}",
+        "message": "={{ $json.text }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1008,
+        32
+      ],
+      "id": "a0797925-72fd-4734-ab80-ee1216629a81",
+      "name": "Action: Send Automated Tenant Reply",
+      "webhookId": "1d5f31bb-18e2-464b-99cf-245e415ea0a8",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "L2rlToo4sV6GH20v",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {
+          "maxTokens": 20000
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        592,
+        240
+      ],
+      "id": "8d87332b-7bed-4ac6-87e9-8791a2c9bdaf",
+      "name": "LLM Core Processor"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Sub: Receive Info Inquiry": {
+      "main": [
+        [
+          {
+            "node": "Lookup: Property FAQ & Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lookup: Property FAQ & Data": {
+      "main": [
+        [
+          {
+            "node": "AI: Generate Contextual Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI: Generate Contextual Response": {
+      "main": [
+        [
+          {
+            "node": "Action: Send Automated Tenant Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LLM Core Processor": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI: Generate Contextual Response",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "75291ad8-fae5-4ec4-875e-a16744ed95bf",
+  "meta": {
+    "instanceId": "174b822e170774ba14d083a38e293489762207248eee27aeaba21b5ec14d7fa1"
+  },
+  "id": "tmRYSrjyzeceWYM9",
+  "tags": []
+}
